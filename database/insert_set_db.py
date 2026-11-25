@@ -1,5 +1,6 @@
 import sqlite3
 import json
+import sys
 
 db = sqlite3.connect("poktig.db")
 
@@ -22,4 +23,5 @@ def insert_set(name):
             (row['card_id'], name, row['series_no'], row['card_name'], row['card_type'], row['rarity'], row['version'], row['pricecharting_url'], row['image_file'], row['market_price_usd'])
         )
     db.commit()
-insert_set("jp-jungle")
+    
+insert_set(sys.argv[1])
