@@ -42,7 +42,7 @@ echo "== 3. Upload set data to D1 =="
 sqlite3 poktig.db -cmd ".mode insert sets" "SELECT * FROM sets WHERE set_id='$SET';" > "$SET.sql"
 sqlite3 poktig.db -cmd ".mode insert cards" "SELECT * FROM cards WHERE set_id='$SET';" >> "$SET.sql"
 sed -i '' 's/INSERT INTO/INSERT OR IGNORE INTO/g' "$SET.sql"
-npx wrangler d1 execute poktig --remote --file "$SET.sql"
+npx wrangler d1 execute poktig --remote --file "$SET.sql" --yes
 
 echo "== Verify D1 =="
 npx wrangler d1 execute poktig --remote --command "SELECT count(*) FROM cards WHERE set_id='$SET';"

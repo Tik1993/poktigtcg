@@ -10,8 +10,8 @@ def insert_set(name):
 
     print(data)
     db.execute(
-    "INSERT OR IGNORE INTO sets (set_id, name, release_date, language) VALUES (?, ?, ?, ?)",
-    (name,data["name"], data["release_date"], data["language"]),
+    "INSERT OR IGNORE INTO sets (set_id, name, release_date, language,series) VALUES (?, ?, ?, ?,?)",
+    (name,data["name"], data["release_date"], data["language"],data["series"]),
     )
 
     with open(f"./data/{name}/{name}.json",encoding="utf-8") as f:

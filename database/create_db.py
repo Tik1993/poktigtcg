@@ -11,6 +11,8 @@ db.execute("""
     )
 """)
 
+db.execute("ALTER TABLE sets ADD COLUMN series TEXT")
+
 db.execute("""
     CREATE TABLE IF NOT EXISTS cards(
     card_id TEXT PRIMARY KEY,

@@ -24,7 +24,7 @@ export default {
 
 async function overview(env) {
   const { results } = await env.DB.prepare(
-    `SELECT s.set_id, s.name,
+    `SELECT s.set_id, s.name, s.series,
             COUNT(c.card_id) AS total,
             COUNT(uc.card_id) AS owned
      FROM sets s
@@ -32,18 +32,31 @@ async function overview(env) {
      LEFT JOIN user_cards uc
        ON uc.card_id = c.card_id
       AND uc.user_id = 'ernest'
-     GROUP BY s.set_id`,
+     GROUP BY s.set_id
+     ORDER BY s.release_date`,
   ).all();
 
-  const rows = results
-    .map(
-      (r) =>
-        `<li><a href="/pokedex/${r.set_id}">${r.name} ${r.owned}/${r.total}</a></li>`,
-    )
+  const groups = new Map();
+  for (const r of results) {
+    const key = r.series ?? "Other";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+
+  const sections = [...groups.entries()]
+    .map(([series, sets]) => {
+      const items = sets
+        .map(
+          (r) =>
+            `<li><a href="/pokedex/${r.set_id}">${r.name} ${r.owned}/${r.total}</a></li>`,
+        )
+        .join("");
+      return `<h2>${series}</h2><ul>${items}</ul>`;
+    })
     .join("");
 
   return new Response(
-    `<!doctype html><html><body><h1>PokTik TCG</h1><p><a href="/about">About Me</a></p><ul>${rows}</ul></body></html>`,
+    `<!doctype html><html><body><h1>PokTik TCG</h1><p><a href="/about">About Me</a></p>${sections}</body></html>`,
     { headers: { "Content-Type": "text/html; charset=utf-8" } },
   );
 }
