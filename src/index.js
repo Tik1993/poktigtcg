@@ -9,14 +9,14 @@ export default {
     }
     if (url.pathname.startsWith("/pokedex/")) {
       const setId = url.pathname.slice("/pokedex/".length);
-      return grid(env, setId);
+      return grid(env, setId, url.searchParams.get("view"));
     }
     if (url.pathname === "/about") {
       return about(env);
     }
     if (url.pathname.startsWith("/card/")) {
       const cardId = url.pathname.slice("/card/".length);
-      return cardDetail(env, cardId);
+      return cardDetail(env, cardId, url.searchParams.get("view"));
     }
     return new Response("Not found", { status: 404 });
   },
@@ -61,7 +61,8 @@ async function overview(env) {
   );
 }
 
-async function grid(env, setId) {
+async function grid(env, setId, view) {
+  const mode = view === "owned" ? "owned" : "color";
   const set = await env.DB.prepare(`SELECT name FROM sets WHERE set_id = ?`)
     .bind(setId)
     .first();
@@ -93,9 +94,14 @@ async function grid(env, setId) {
       const img = `${R2_URL}/${setId}/${r.image_file}`;
       const price =
         r.price_usd === null ? "No price yet" : `$${r.price_usd.toFixed(2)}`;
-      return `<a class="${cls}" href="/card/${r.card_id}"><img src="${img}" alt="${r.card_name}" loading="lazy">${r.series_no}<br>${r.card_name}<br><small>${r.version}</small><br>${price}</a>`;
+      return `<a class="${cls}" href="/card/${r.card_id}?view=${mode}"><img src="${img}" alt="${r.card_name}" loading="lazy">${r.series_no}<br>${r.card_name}<br><small>${r.version}</small><br>${price}</a>`;
     })
     .join("");
+
+  const toggle =
+    mode === "color"
+      ? `<p>View: <strong>All in colour</strong> · <a href="?view=owned">My collection</a></p>`
+      : `<p>View: <a href="?view=color">All in colour</a> · <strong>My collection</strong></p>`;
 
   return new Response(
     `<!doctype html><html><head><style>
@@ -104,13 +110,14 @@ async function grid(env, setId) {
       .cell img { width: 100%; display: block; border-radius: 4px; }
       .cell.owned { background: #fff7d6; border-color: #e0a800; }
       .cell.missing { background: #eee; }
-      .cell.missing img { filter: grayscale(1); }
-    </style></head><body><h1>${set.name}</h1><p><a href="/">← PokTik TCG</a> · <a href="/about">About Me</a></p><div class="grid">${cells}</div></body></html>`,
+      .grid.owned-mode .cell.missing img { filter: grayscale(1); }
+    </style></head><body><h1>${set.name}</h1><p><a href="/">← PokTik TCG</a> · <a href="/about">About Me</a></p>${toggle}<div class="grid ${mode}-mode">${cells}</div></body></html>`,
     { headers: { "Content-Type": "text/html; charset=utf-8" } },
   );
 }
 
-async function cardDetail(env, cardId) {
+async function cardDetail(env, cardId, view) {
+  const mode = view === "owned" ? "owned" : "color";
   const row = await env.DB.prepare(
     `SELECT c.card_id, c.set_id, c.series_no, c.card_name, c.card_type, c.rarity, c.version,
             c.pricecharting_url, c.image_file, s.name AS set_name,
@@ -147,13 +154,13 @@ async function cardDetail(env, cardId) {
       ? "No price yet"
       : `$${latest.price_usd.toFixed(2)} (as of ${latest.recorded_at})`;
   const img = `${R2_URL}/${row.set_id}/${row.image_file}`;
-  const imgCls = row.owned ? "" : "grey";
+  const imgCls = mode === "owned" && !row.owned ? "grey" : "";
 
   return new Response(
     `<!doctype html><html><head><style>
       .grey { filter: grayscale(1); }
     </style></head><body>
-      <p><a href="/pokedex/${row.set_id}">← Back to ${row.set_name}</a></p>
+      <p><a href="/pokedex/${row.set_id}?view=${mode}">← Back to ${row.set_name}</a></p>
       <h1>${row.series_no} ${row.card_name}</h1>
       <img class="${imgCls}" src="${img}" alt="${row.card_name}" style="max-width: 300px;">
       <p>${row.card_type} · ${row.rarity} · ${row.version}</p>
